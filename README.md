@@ -130,12 +130,11 @@ FOCUS.TUBE runs standalone in modern desktop and mobile browsers.
 
 ### Deploy to GitHub Pages
 
-[`vite.config.js`](vite.config.js) uses `base: './'` so static assets (including `focustube-logo.svg`) resolve cleanly under repository subpaths:
+[`vite.config.js`](vite.config.js) uses `base: './'` so static assets (including `focustube-logo.svg`) resolve cleanly under repository subpaths, and [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) automatically builds `dist/` and deploys it to GitHub Pages on every push to `main`.
 
-```bash
-npm run build
-# Publish dist/ to your gh-pages branch or GitHub Pages action
-```
+1. Open your repository on GitHub: **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **GitHub Actions** (instead of `Deploy from a branch`, which serves raw unbuilt `index.html` and produces a white page).
+3. Push to `main` (or trigger **Deploy FOCUS.TUBE to GitHub Pages** manually in the **Actions** tab).
 
 ---
 
@@ -163,6 +162,7 @@ FOCUS.TUBE/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml                     # CI test & Vite production build workflow
+│       ├── deploy-pages.yml           # Builds dist/ and deploys to GitHub Pages
 │       └── release.yml                # Tag / manual web release artifact workflow
 ├── public/
 │   └── focustube-logo.svg             # Official FT cosmic orbital logo

@@ -4,7 +4,7 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|focustube-logo\\.svg).*)",
       "destination": "/index.html"
     }
   ]
