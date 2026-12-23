@@ -1,0 +1,590 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    background-color: #05070c;
+    color: #f4f4f5;
+    overflow-x: hidden;
+    font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      "SF Pro Display",
+      "SF Pro Text",
+      Inter,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+
+  /* Smooth focus outline for keyboard accessibility */
+  :focus-visible {
+    outline: 2px solid rgba(147, 197, 253, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   FocusTube — Apple iOS Liquid Glass Design System
+   True optical translucent glass with curved specular rims, inner refraction,
+   restrained pointer-reactive sheen, mobile optimization & safe fallbacks.
+   ========================================================================== */
+
+/* Shared pointer-reactive specular sheen pseudo-element */
+.liquid-glass,
+.liquid-glass-nav,
+.liquid-glass-hero,
+.liquid-glass-slim,
+.liquid-glass-panel,
+.liquid-glass-modal,
+.liquid-glass-btn,
+.liquid-glass-blue,
+.liquid-glass-rose,
+.liquid-glass-circle {
+  position: relative;
+  overflow: hidden;
+  --lg-x: 50%;
+  --lg-y: 0%;
+  --lg-hover: 0;
+}
+
+.liquid-glass::before,
+.liquid-glass-nav::before,
+.liquid-glass-hero::before,
+.liquid-glass-slim::before,
+.liquid-glass-panel::before,
+.liquid-glass-modal::before,
+.liquid-glass-btn::before,
+.liquid-glass-blue::before,
+.liquid-glass-rose::before,
+.liquid-glass-circle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      240px circle at var(--lg-x) var(--lg-y),
+      rgba(215, 232, 255, calc(0.08 * var(--lg-hover))),
+      transparent 68%
+    );
+  transition: opacity 220ms ease;
+}
+
+/* Keep direct children cleanly above the pseudo-element sheen */
+.liquid-glass > *,
+.liquid-glass-nav > *,
+.liquid-glass-hero > *,
+.liquid-glass-slim > *,
+.liquid-glass-panel > *,
+.liquid-glass-modal > *,
+.liquid-glass-btn > *,
+.liquid-glass-blue > *,
+.liquid-glass-rose > *,
+.liquid-glass-circle > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 1. Thinner, lighter floating navigation glass */
+.liquid-glass-nav {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* 2. Large 100% transparent optical hero / input glass lens */
+.liquid-glass-hero {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(120, 170, 255, 0.08);
+}
+
+/* 3. Transparent inset glass for URL input field */
+.liquid-glass-inset {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.liquid-glass-inset:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: transparent;
+}
+
+.liquid-glass-inset:focus {
+  background: transparent;
+  border-color: rgba(147, 197, 253, 0.6);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.24),
+    inset 0 -1px 0 rgba(191, 219, 254, 0.28),
+    0 0 0 1px rgba(147, 197, 253, 0.22);
+}
+
+/* 4. 100% transparent blue-rimmed optical glass for Play Video action */
+.liquid-glass-blue {
+  background: transparent;
+  border: 1px solid rgba(147, 197, 253, 0.5);
+  box-shadow:
+    0 8px 26px rgba(10, 24, 52, 0.2),
+    inset 0 1px 0 rgba(239, 246, 255, 0.45),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.22);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 130ms ease;
+}
+
+.liquid-glass-blue:hover:not(:disabled) {
+  background: rgba(96, 165, 250, 0.08);
+  border-color: rgba(219, 234, 254, 0.65);
+  box-shadow:
+    0 10px 30px rgba(15, 35, 74, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(96, 165, 250, 0.28);
+}
+
+.liquid-glass-blue:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 4b. Translucent rose-rimmed optical glass for confirmed destructive exit actions */
+.liquid-glass-rose {
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(253, 164, 175, 0.42);
+  box-shadow:
+    0 8px 24px rgba(32, 8, 16, 0.22),
+    inset 0 1px 0 rgba(255, 228, 230, 0.36),
+    inset 0 -1px 0 rgba(244, 63, 94, 0.18);
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 130ms ease;
+}
+
+.liquid-glass-rose:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(254, 205, 211, 0.62);
+  box-shadow:
+    0 10px 28px rgba(45, 10, 22, 0.26),
+    inset 0 1px 0 rgba(255, 241, 242, 0.46),
+    inset 0 -1px 0 rgba(244, 63, 94, 0.24);
+}
+
+.liquid-glass-rose:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 5. Neutral 100% transparent optical glass buttons */
+.liquid-glass-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 130ms ease,
+    color 180ms ease;
+}
+
+.liquid-glass-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(147, 197, 253, 0.1);
+}
+
+.liquid-glass-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* 6. Small circular 100% transparent glass button (Settings icon) */
+.liquid-glass-circle {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 130ms ease;
+}
+
+.liquid-glass-circle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.liquid-glass-circle:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* 7. Slim 100% transparent floating glass panel (Developer details) */
+.liquid-glass-slim {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.liquid-glass-slim:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* 8. Queue & Notification 100% transparent glass panels */
+.liquid-glass-panel {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* 9. Elevated liquid glass modals (Settings, Playlist Confirmation, Inactivity) */
+.liquid-glass-modal {
+  background: rgba(6, 10, 20, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(120, 170, 255, 0.08);
+}
+
+/* 100% transparent optical glass with subtle edge refraction */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass-nav,
+  .liquid-glass-hero,
+  .liquid-glass-inset,
+  .liquid-glass-slim,
+  .liquid-glass-panel,
+  .liquid-glass-btn,
+  .liquid-glass-circle {
+    background: transparent;
+    backdrop-filter: blur(4px) saturate(160%);
+    -webkit-backdrop-filter: blur(4px) saturate(160%);
+  }
+
+  .liquid-glass-hero h1,
+  .liquid-glass-hero p {
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+  }
+
+  .liquid-glass-blue {
+    background: transparent;
+    backdrop-filter: blur(4px) saturate(165%);
+    -webkit-backdrop-filter: blur(4px) saturate(165%);
+  }
+
+  .liquid-glass-rose {
+    background: rgba(244, 63, 94, 0.08);
+    backdrop-filter: blur(6px) saturate(165%);
+    -webkit-backdrop-filter: blur(6px) saturate(165%);
+  }
+
+  .liquid-glass-rose:hover:not(:disabled) {
+    background: rgba(244, 63, 94, 0.16);
+  }
+
+  .liquid-glass-blue:hover:not(:disabled) {
+    background: rgba(96, 165, 250, 0.1);
+  }
+
+  .liquid-glass-btn:hover:not(:disabled),
+  .liquid-glass-circle:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .liquid-glass-modal {
+    background: transparent;
+    backdrop-filter: blur(12px) saturate(175%);
+    -webkit-backdrop-filter: blur(12px) saturate(175%);
+  }
+
+  /* Readable translucent optical glass for player-overlay confirmations (over video / playlist text) */
+  .liquid-glass-modal-overlay {
+    background: linear-gradient(
+      145deg,
+      rgba(18, 24, 38, 0.56),
+      rgba(10, 14, 24, 0.44) 55%,
+      rgba(30, 58, 110, 0.28)
+    );
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+
+/* Mobile 100% transparent optical glass */
+@media (max-width: 640px) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .liquid-glass-nav,
+    .liquid-glass-hero,
+    .liquid-glass-slim,
+    .liquid-glass-panel,
+    .liquid-glass-btn,
+    .liquid-glass-blue,
+    .liquid-glass-rose,
+    .liquid-glass-circle,
+    .liquid-glass-inset {
+      background: transparent;
+      backdrop-filter: blur(3px) saturate(155%);
+      -webkit-backdrop-filter: blur(3px) saturate(155%);
+    }
+
+    .liquid-glass-modal {
+      background: rgba(6, 10, 20, 0.18);
+      backdrop-filter: blur(10px) saturate(170%);
+      -webkit-backdrop-filter: blur(10px) saturate(170%);
+    }
+
+    .liquid-glass-modal-overlay {
+      background: linear-gradient(
+        145deg,
+        rgba(18, 24, 38, 0.62),
+        rgba(10, 14, 24, 0.5) 55%,
+        rgba(30, 58, 110, 0.3)
+      );
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+    }
+  }
+}
+
+/* Ambient waveform animation for Listener Mode */
+@keyframes waveform-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+.waveform-bar {
+  transform-origin: center;
+  transition:
+    transform 350ms ease,
+    opacity 350ms ease;
+}
+
+.waveform-bar-active {
+  animation-name: waveform-pulse;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.waveform-bar-idle {
+  transform: scaleY(0.18);
+  opacity: 0.3;
+}
+
+/* Subtle custom styling for volume range slider */
+input[type="range"].cinema-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].cinema-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+input[type="range"].cinema-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #e4e4e7;
+  margin-top: -5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+input[type="range"].cinema-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  background: #ffffff;
+}
+
+input[type="range"].cinema-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+input[type="range"].cinema-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Occasional subtle diagonal shooting stars for Home Screen cosmic background */
+@keyframes cosmic-shoot {
+  0%,
+  88% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.35);
+  }
+  91% {
+    opacity: 0.55;
+    transform: translate3d(-120px, 75px, 0) rotate(-32deg) scaleX(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(-440px, 275px, 0) rotate(-32deg) scaleX(0.6);
+  }
+}
+
+.cosmic-shooting-star {
+  position: absolute;
+  width: 96px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(191, 219, 254, 0.85), rgba(255, 255, 255, 0));
+  border-radius: 9999px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.cosmic-shooting-star-1 {
+  top: 14%;
+  right: 12%;
+  animation: cosmic-shoot 15s ease-out infinite;
+  animation-delay: 2s;
+}
+
+.cosmic-shooting-star-2 {
+  top: 28%;
+  right: 34%;
+  animation: cosmic-shoot 21s ease-out infinite;
+  animation-delay: 11s;
+}
+
+/* Gentle Liquid Glass dialog entrance and exit transitions */
+@keyframes liquid-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes liquid-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes liquid-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes liquid-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+}
+
+.liquid-backdrop-enter {
+  animation: liquid-backdrop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.liquid-backdrop-exit {
+  animation: liquid-backdrop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.liquid-dialog-enter {
+  animation: liquid-dialog-in 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.liquid-dialog-exit {
+  animation: liquid-dialog-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-backdrop-enter,
+  .liquid-backdrop-exit,
+  .liquid-dialog-enter,
+  .liquid-dialog-exit {
+    animation: none;
+  }
+
+  .cosmic-shooting-star {
+    display: none;
+  }
+
+  .liquid-glass::before,
+  .liquid-glass-nav::before,
+  .liquid-glass-hero::before,
+  .liquid-glass-slim::before,
+  .liquid-glass-panel::before,
+  .liquid-glass-modal::before,
+  .liquid-glass-btn::before,
+  .liquid-glass-blue::before,
+  .liquid-glass-rose::before,
+  .liquid-glass-circle::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.025) 30%,
+      transparent 55%
+    );
+  }
+}

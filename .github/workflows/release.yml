@@ -1,0 +1,43 @@
+name: FOCUS.TUBE Release Build
+
+# Triggered only manually or when intentionally pushing a version tag (e.g. v1.0.0).
+# Does not publish releases on ordinary commits.
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-web-release:
+    name: Verify & Package Web Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FOCUS.TUBE-web-${{ github.ref_name }}
+          path: dist/
+          retention-days: 30
