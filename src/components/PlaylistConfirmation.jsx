@@ -21,7 +21,7 @@ export function PlaylistConfirmation({ pendingPlaylist, onConfirm, onCancel }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[3px]"
       onClick={onCancel}
     >
       <div
