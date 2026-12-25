@@ -2,7 +2,7 @@
   "name": "focus-tube",
   "productName": "FOCUS.TUBE",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "FOCUS.TUBE — Distraction-free YouTube cinema player",
   "author": "Mayukh Dey",
   "license": "MIT",
@@ -54,7 +54,7 @@
           ]
         }
       ],
-      "artifactName": "FOCUS.TUBE Setup.${ext}"
+      "artifactName": "FOCUS.TUBE-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
