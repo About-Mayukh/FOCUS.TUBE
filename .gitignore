@@ -5,7 +5,9 @@ node_modules/
 dist/
 dist-ssr/
 release/
-build/
+build/*
+!build/icons/
+!build/icons/**
 coverage/
 
 # Environment variables & secrets
@@ -29,6 +31,9 @@ Thumbs.db
 *.swo
 .vscode/*
 !.vscode/extensions.json
+SingletonCookie
+SingletonLock
+SingletonSocket
 
 # Logs & caches
 *.log

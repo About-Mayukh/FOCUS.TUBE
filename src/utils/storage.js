@@ -19,14 +19,18 @@ const PLAYBACK_STATE_KEY = 'focustube_playback_state_v3';
 
 export const DEFAULT_INACTIVITY_MS = 45 * 60 * 1000;
 
+export const VALID_THEMES = ['midnight', 'obsidian', 'aurora'];
+
 export const DEFAULT_SETTINGS = {
   defaultCinemaMode: true,
   rememberLastVideo: true,
+  theme: 'midnight',
 };
 
 /**
  * Reads saved settings safely from localStorage.
- * @returns {{ defaultCinemaMode: boolean, rememberLastVideo: boolean }}
+ * Theme preference always stays local to the device and is never synced externally.
+ * @returns {{ defaultCinemaMode: boolean, rememberLastVideo: boolean, theme: string }}
  */
 export function loadSettings() {
   try {
@@ -43,6 +47,9 @@ export function loadSettings() {
         typeof parsed.rememberLastVideo === 'boolean'
           ? parsed.rememberLastVideo
           : DEFAULT_SETTINGS.rememberLastVideo,
+      theme: VALID_THEMES.includes(parsed.theme)
+        ? parsed.theme
+        : DEFAULT_SETTINGS.theme,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

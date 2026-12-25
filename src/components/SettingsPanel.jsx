@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Download, Trash2, X } from 'lucide-react';
 import { handleLiquidPointerLeave, handleLiquidPointerMove } from '../utils/liquidGlass';
 import { MAX_QUEUE_SIZE } from '../utils/youtube';
+import { isElectron } from '../utils/platform';
 
 /**
  * Apple-inspired Liquid Glass Settings modal for FocusTube preferences,
@@ -18,7 +19,9 @@ export function SettingsPanel({
   onClearSavedVideo,
   onClearQueue,
   onPreviewAuthorizedAd,
+  onOpenUpdateCentre,
 }) {
+  const isDesktopApp = isElectron();
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (event) => {
@@ -175,6 +178,48 @@ export function SettingsPanel({
             </button>
           </div>
 
+          {/* Local-Only Appearance Theme */}
+          <div className="border-t border-white/[0.1] pt-4">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <p className="text-sm font-medium text-white/95">Appearance theme</p>
+                <p className="text-xs text-zinc-300/75">
+                  Saved locally on this device only.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance theme">
+              {[
+                { id: 'midnight', label: 'Midnight' },
+                { id: 'obsidian', label: 'Obsidian' },
+                { id: 'aurora', label: 'Aurora' },
+              ].map((option) => {
+                const selected = (settings.theme || 'midnight') === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() =>
+                      onUpdateSettings({
+                        ...settings,
+                        theme: option.id,
+                      })
+                    }
+                    className={`h-9 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                      selected
+                        ? 'liquid-glass-blue text-white'
+                        : 'liquid-glass-btn text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Inactivity Security Info */}
           <div className="border-t border-white/[0.1] pt-4">
             <p className="text-xs font-medium text-white/90">Inactivity Protection</p>
@@ -182,6 +227,29 @@ export function SettingsPanel({
               Playback automatically pauses after 45 minutes of no interaction.
             </p>
           </div>
+
+          {/* Desktop-Only Manual Update Centre */}
+          {isDesktopApp && onOpenUpdateCentre && (
+            <div className="flex items-center justify-between gap-4 border-t border-white/[0.1] pt-4">
+              <div>
+                <p className="text-sm font-medium text-white/95">Software updates</p>
+                <p className="text-xs text-zinc-300/75">
+                  Check manually for desktop releases.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenUpdateCentre();
+                }}
+                className="liquid-glass-btn h-9 px-3.5 rounded-full text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-blue-200" />
+                <span>Update Centre</span>
+              </button>
+            </div>
+          )}
 
           {/* Authorized Ad Mode Preview */}
           {isInPlayer && (
