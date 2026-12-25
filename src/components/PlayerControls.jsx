@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Bookmark,
   Check,
   Copy,
   Headphones,
@@ -25,6 +26,8 @@ export function PlayerControls({
   playlistMode,
   copied,
   isChangeOpen,
+  isBagSaved = false,
+  onSaveToBag,
   onToggleFullscreen,
   onToggleChangeVideo,
   onCopyLink,
@@ -83,6 +86,22 @@ export function PlayerControls({
             </>
           )}
         </button>
+
+        {typeof onSaveToBag === 'function' && (
+          <button
+            type="button"
+            onClick={onSaveToBag}
+            onPointerMove={handleLiquidPointerMove}
+            onPointerLeave={handleLiquidPointerLeave}
+            aria-label={isBagSaved ? 'Video saved in Bag' : 'Save video to Bag'}
+            className={`liquid-glass-btn h-10 px-4 rounded-full text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${
+              isBagSaved ? 'border-blue-200/40 text-blue-100' : 'text-zinc-100 hover:text-white'
+            }`}
+          >
+            <Bookmark className={`w-4 h-4 ${isBagSaved ? 'text-blue-200 fill-blue-300/30' : 'text-zinc-300'}`} />
+            <span>{isBagSaved ? 'In Bag' : 'Save to Bag'}</span>
+          </button>
+        )}
 
         {playlistMode && (
           <button

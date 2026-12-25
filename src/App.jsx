@@ -9,18 +9,35 @@ import { OfflineScreen } from './components/OfflineScreen';
 import { CosmicBackground } from './components/CosmicBackground';
 import { DeveloperDetails } from './components/DeveloperDetails';
 import { UpdateCentreModal } from './components/UpdateCentreModal';
+import { PrivacyNoticeModal } from './components/PrivacyNoticeModal';
+import { AccountModal } from './components/AccountModal';
+import { ProgressModal } from './components/ProgressModal';
+import { BagModal } from './components/BagModal';
+import { GlobalLeaderboardModal } from './components/GlobalLeaderboardModal';
 import { isElectron } from './utils/platform';
 import { useAuthorizedPlayback } from './hooks/useAuthorizedPlayback';
+import { useWatchingGamification } from './hooks/useWatchingGamification';
+import {
+  DEFAULT_GAMIFICATION_CONFIG,
+  fetchGamificationConfig,
+  fetchUserProgressBundle,
+  getDesktopAuthSession,
+  subscribeDesktopAuth,
+} from './services/desktopBackend';
 import { createAuthorizedAdProvider } from './utils/authorizedAdProvider';
 import { MAX_QUEUE_SIZE, parseYouTubeUrl } from './utils/youtube';
 import {
   DEFAULT_INACTIVITY_MS,
   clearSavedUrl,
   clearStoredQueue,
+  loadBagVideos,
+  loadDesktopTelemetryState,
   loadLastUrl,
   loadPlaybackState,
   loadQueue,
   loadSettings,
+  saveBagVideos,
+  saveDesktopTelemetryState,
   saveLastUrl,
   savePlaybackState,
   saveQueue,
@@ -69,6 +86,32 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
   const [isUpdateCentreOpen, setIsUpdateCentreOpen] = useState(false);
   const [hasPendingUpdate, setHasPendingUpdate] = useState(false);
 
+  // Desktop-only state (strictly disabled on web / GitHub Pages)
+  const desktopRuntime = isElectron();
+  const [telemetryState, setTelemetryState] = useState(() =>
+    desktopRuntime
+      ? loadDesktopTelemetryState()
+      : { installId: null, consentStatus: 'declined', updatedAt: null }
+  );
+  const [isPrivacyNoticeOpen, setIsPrivacyNoticeOpen] = useState(
+    () => desktopRuntime && loadDesktopTelemetryState().consentStatus === 'pending'
+  );
+  const [authSession, setAuthSession] = useState(null);
+  const [gamificationConfig, setGamificationConfig] = useState(DEFAULT_GAMIFICATION_CONFIG);
+  const [progressBundle, setProgressBundle] = useState(null);
+  const [bagVideos, setBagVideos] = useState(() => (desktopRuntime ? loadBagVideos() : []));
+
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [isProgressOpen, setIsProgressOpen] = useState(false);
+  const [isBagOpen, setIsBagOpen] = useState(false);
+  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+  const [playbackTelemetry, setPlaybackTelemetry] = useState({
+    isPlaying: false,
+    isPausedByInactivity: false,
+    activeVideoId: null,
+    activeTitle: '',
+  });
+
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -90,6 +133,107 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
       document.documentElement.dataset.theme = settings.theme || 'midnight';
     }
   }, [settings.theme]);
+
+  // Desktop-only Supabase auth, gamification config & profile bundle
+  const refreshProgressBundle = useCallback(
+    async (explicitUserId) => {
+      if (!desktopRuntime) return;
+      const targetUserId = explicitUserId || authSession?.user?.id;
+      if (!targetUserId) {
+        setProgressBundle(null);
+        return;
+      }
+      try {
+        const bundle = await fetchUserProgressBundle(targetUserId);
+        if (bundle) {
+          setProgressBundle(bundle);
+          if (bundle.config) {
+            setGamificationConfig(bundle.config);
+          }
+        }
+      } catch {
+        // Ignore transient offline/network errors cleanly
+      }
+    },
+    [desktopRuntime, authSession?.user?.id]
+  );
+
+  useEffect(() => {
+    if (!desktopRuntime) return undefined;
+    let active = true;
+
+    getDesktopAuthSession()
+      .then((session) => {
+        if (active) setAuthSession(session);
+      })
+      .catch(() => {});
+
+    fetchGamificationConfig()
+      .then((cfg) => {
+        if (active && cfg) setGamificationConfig(cfg);
+      })
+      .catch(() => {});
+
+    const unsubscribe = subscribeDesktopAuth((nextSession) => {
+      if (active) setAuthSession(nextSession);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [desktopRuntime]);
+
+  useEffect(() => {
+    if (!desktopRuntime) return;
+    if (authSession?.user?.id) {
+      refreshProgressBundle(authSession.user.id);
+    } else {
+      setProgressBundle(null);
+    }
+  }, [desktopRuntime, authSession?.user?.id, refreshProgressBundle]);
+
+  const {
+    currentChunkSeconds,
+    chunkTargetSeconds,
+    pendingOutboxCount,
+  } = useWatchingGamification({
+    isPlaying: desktopRuntime && playbackTelemetry.isPlaying,
+    isPausedByInactivity: playbackTelemetry.isPausedByInactivity,
+    isOffline: offlineOverlayVisible,
+    activeVideoId: playbackTelemetry.activeVideoId,
+    telemetryState,
+    authSession,
+    gamificationConfig,
+    onProgressUpdated: () => refreshProgressBundle(),
+  });
+
+  const handleAcceptPrivacy = useCallback(() => {
+    setTelemetryState((prev) => {
+      const next = { ...prev, consentStatus: 'accepted', updatedAt: Date.now() };
+      saveDesktopTelemetryState(next);
+      return next;
+    });
+    setIsPrivacyNoticeOpen(false);
+  }, []);
+
+  const handleDeclinePrivacy = useCallback(() => {
+    setTelemetryState((prev) => {
+      const next = { ...prev, consentStatus: 'declined', updatedAt: Date.now() };
+      saveDesktopTelemetryState(next);
+      return next;
+    });
+    setIsPrivacyNoticeOpen(false);
+  }, []);
+
+  const handleToggleTelemetryConsent = useCallback(() => {
+    setTelemetryState((prev) => {
+      const nextConsent = prev.consentStatus === 'accepted' ? 'declined' : 'accepted';
+      const next = { ...prev, consentStatus: nextConsent, updatedAt: Date.now() };
+      saveDesktopTelemetryState(next);
+      return next;
+    });
+  }, []);
 
   // Monitor browser online / offline events without deleting saved playback state
   useEffect(() => {
@@ -420,6 +564,50 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
     [settings.rememberLastVideo, cancelAuthorizedAd]
   );
 
+  // Local-only Bag handlers (desktop only, never synced to Supabase)
+  const handleAddToBag = useCallback(
+    ({ videoId: nextId, canonicalUrl, title }) => {
+      if (!desktopRuntime || !nextId) return { ok: false, error: 'Desktop Bag only.' };
+      if (bagVideos.some((item) => item.videoId === nextId)) {
+        return { ok: false, error: 'This video is already saved in your Bag.' };
+      }
+      const next = [
+        {
+          videoId: nextId,
+          canonicalUrl,
+          title: title || `Video ${nextId}`,
+          thumbnailUrl: `https://i.ytimg.com/vi/${nextId}/mqdefault.jpg`,
+          savedAt: Date.now(),
+        },
+        ...bagVideos,
+      ];
+      setBagVideos(next);
+      saveBagVideos(next);
+      return { ok: true };
+    },
+    [desktopRuntime, bagVideos]
+  );
+
+  const handleRemoveFromBag = useCallback(
+    (targetVideoId) => {
+      if (!desktopRuntime) return;
+      setBagVideos((prev) => {
+        const next = prev.filter((item) => item.videoId !== targetVideoId);
+        saveBagVideos(next);
+        return next;
+      });
+    },
+    [desktopRuntime]
+  );
+
+  const handleWatchFromBag = useCallback(
+    (targetVideoId, canonicalUrl) => {
+      setIsBagOpen(false);
+      handleChangeVideo(targetVideoId, canonicalUrl);
+    },
+    [handleChangeVideo]
+  );
+
   const handleBackHome = useCallback(() => {
     cancelAuthorizedAd();
     setInitialRestoreRequest(null);
@@ -485,8 +673,17 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
           <div className="relative z-10 min-h-screen flex flex-col">
             <Navbar
               onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenUpdateCentre={isElectron() ? () => setIsUpdateCentreOpen(true) : undefined}
+              onOpenUpdateCentre={desktopRuntime ? () => setIsUpdateCentreOpen(true) : undefined}
               hasPendingUpdate={hasPendingUpdate}
+              onOpenBag={desktopRuntime ? () => setIsBagOpen(true) : undefined}
+              bagCount={bagVideos.length}
+              onOpenLeaderboard={desktopRuntime ? () => setIsLeaderboardOpen(true) : undefined}
+              onOpenProgress={desktopRuntime ? () => setIsProgressOpen(true) : undefined}
+              totalXp={progressBundle?.profile?.total_xp || 0}
+              currentStreak={progressBundle?.profile?.current_streak || 0}
+              onOpenAccount={desktopRuntime ? () => setIsAccountOpen(true) : undefined}
+              displayName={progressBundle?.profile?.display_name || ''}
+              isSignedIn={Boolean(authSession?.user)}
             />
             <VideoInput
               urlInput={urlInput}
@@ -531,6 +728,9 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
           onAdvanceQueue={handleAdvanceQueue}
           onBackHome={handleBackHome}
           onOpenSettings={() => setIsSettingsOpen(true)}
+          bagVideoIds={desktopRuntime ? bagVideos.map((item) => item.videoId) : []}
+          onAddToBag={desktopRuntime ? handleAddToBag : undefined}
+          onPlaybackTelemetryChange={desktopRuntime ? setPlaybackTelemetry : undefined}
         />
       )}
 
@@ -558,17 +758,70 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
         onClearSavedVideo={handleClearSavedVideo}
         onClearQueue={handleClearQueue}
         onPreviewAuthorizedAd={handlePreviewAuthorizedAd}
-        onOpenUpdateCentre={isElectron() ? () => setIsUpdateCentreOpen(true) : undefined}
+        onOpenUpdateCentre={desktopRuntime ? () => setIsUpdateCentreOpen(true) : undefined}
+        telemetryConsent={telemetryState.consentStatus}
+        onToggleTelemetryConsent={desktopRuntime ? handleToggleTelemetryConsent : undefined}
       />
 
-      {isElectron() && (
-        <UpdateCentreModal
-          isOpen={isUpdateCentreOpen}
-          onClose={() => setIsUpdateCentreOpen(false)}
-          onStatusChange={(next) =>
-            setHasPendingUpdate(next?.status === 'available' || next?.status === 'downloaded')
-          }
-        />
+      {desktopRuntime && (
+        <>
+          <UpdateCentreModal
+            isOpen={isUpdateCentreOpen}
+            onClose={() => setIsUpdateCentreOpen(false)}
+            onStatusChange={(next) =>
+              setHasPendingUpdate(next?.status === 'available' || next?.status === 'downloaded')
+            }
+          />
+
+          <PrivacyNoticeModal
+            isOpen={
+              isPrivacyNoticeOpen &&
+              !isUpdateCentreOpen &&
+              !isSettingsOpen &&
+              !isAccountOpen &&
+              !isProgressOpen &&
+              !isBagOpen &&
+              !isLeaderboardOpen &&
+              !pendingPlaylist &&
+              !recoveryPromptState
+            }
+            onAccept={handleAcceptPrivacy}
+            onDecline={handleDeclinePrivacy}
+          />
+
+          <AccountModal
+            isOpen={isAccountOpen}
+            session={authSession}
+            profile={progressBundle?.profile || null}
+            onClose={() => setIsAccountOpen(false)}
+            onProfileUpdated={() => refreshProgressBundle()}
+          />
+
+          <ProgressModal
+            isOpen={isProgressOpen}
+            session={authSession}
+            progressBundle={progressBundle}
+            currentChunkSeconds={currentChunkSeconds}
+            chunkTargetSeconds={chunkTargetSeconds}
+            pendingOutboxCount={pendingOutboxCount}
+            onOpenAccount={() => setIsAccountOpen(true)}
+            onClose={() => setIsProgressOpen(false)}
+          />
+
+          <BagModal
+            isOpen={isBagOpen}
+            bagVideos={bagVideos}
+            onAddToBag={handleAddToBag}
+            onRemoveFromBag={handleRemoveFromBag}
+            onWatchFromBag={handleWatchFromBag}
+            onClose={() => setIsBagOpen(false)}
+          />
+
+          <GlobalLeaderboardModal
+            isOpen={isLeaderboardOpen}
+            onClose={() => setIsLeaderboardOpen(false)}
+          />
+        </>
       )}
     </div>
   );

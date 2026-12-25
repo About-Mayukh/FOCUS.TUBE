@@ -54,6 +54,9 @@ export function CinemaPlayer({
   onAdvanceQueue,
   onBackHome,
   onOpenSettings,
+  bagVideoIds = [],
+  onAddToBag,
+  onPlaybackTelemetryChange,
 }) {
   const fullscreenContainerRef = useRef(null);
   const playerMountRef = useRef(null);
@@ -184,6 +187,48 @@ export function CinemaPlayer({
       pause();
     }
   }, [adState?.isActive, isReady, pause]);
+
+  // Report live playback telemetry cleanly for desktop XP/streak & heartbeat tracking
+  useEffect(() => {
+    if (typeof onPlaybackTelemetryChange !== 'function') return undefined;
+    const resolvedVideoId = currentActiveVideoId || videoId || null;
+    const isActuallyPlaying =
+      playerState === YT_STATE.PLAYING &&
+      isReady &&
+      !error &&
+      !isOfflineVisible &&
+      !adState?.isActive;
+
+    onPlaybackTelemetryChange({
+      isPlaying: isActuallyPlaying,
+      isPausedByInactivity,
+      activeVideoId: resolvedVideoId,
+      activeTitle: videoTitle || '',
+    });
+    return undefined;
+  }, [
+    onPlaybackTelemetryChange,
+    playerState,
+    isReady,
+    error,
+    isOfflineVisible,
+    adState?.isActive,
+    isPausedByInactivity,
+    currentActiveVideoId,
+    videoId,
+    videoTitle,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      onPlaybackTelemetryChange?.({
+        isPlaying: false,
+        isPausedByInactivity: false,
+        activeVideoId: null,
+        activeTitle: '',
+      });
+    };
+  }, [onPlaybackTelemetryChange]);
 
   // Reset inactivity pause & any stale exit modal when switching to a new video or playlist
   useEffect(() => {
@@ -561,6 +606,22 @@ export function CinemaPlayer({
               playlistMode={playlistMode}
               copied={copied}
               isChangeOpen={isChangeOpen}
+              isBagSaved={Boolean(
+                (currentActiveVideoId || videoId) &&
+                  bagVideoIds.includes(currentActiveVideoId || videoId)
+              )}
+              onSaveToBag={
+                typeof onAddToBag === 'function' && (currentActiveVideoId || videoId)
+                  ? () => {
+                      const targetId = currentActiveVideoId || videoId;
+                      onAddToBag({
+                        videoId: targetId,
+                        canonicalUrl: buildYouTubeWatchUrl(targetId),
+                        title: videoTitle || `Video ${targetId}`,
+                      });
+                    }
+                  : undefined
+              }
               onToggleFullscreen={handleToggleFullscreen}
               onToggleChangeVideo={() => {
                 bumpActivity();

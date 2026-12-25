@@ -20,6 +20,8 @@ export function SettingsPanel({
   onClearQueue,
   onPreviewAuthorizedAd,
   onOpenUpdateCentre,
+  telemetryConsent,
+  onToggleTelemetryConsent,
 }) {
   const isDesktopApp = isElectron();
   useEffect(() => {
@@ -228,7 +230,36 @@ export function SettingsPanel({
             </p>
           </div>
 
-          {/* Desktop-Only Manual Update Centre */}
+          {/* Desktop-Only Analytics Consent & Manual Update Centre */}
+          {isDesktopApp && typeof onToggleTelemetryConsent === 'function' && (
+            <div className="flex items-center justify-between gap-4 border-t border-white/[0.1] pt-4">
+              <div>
+                <p className="text-sm font-medium text-white/95">Desktop analytics</p>
+                <p className="text-xs text-zinc-300/75">
+                  Share anonymous app version &amp; watch activity (never URLs or Bag).
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={telemetryConsent === 'accepted'}
+                aria-label="Toggle desktop analytics"
+                onClick={onToggleTelemetryConsent}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-all cursor-pointer ${
+                  telemetryConsent === 'accepted'
+                    ? 'bg-blue-500/75 border-blue-200/45 shadow-[0_0_16px_rgba(96,165,250,0.28)]'
+                    : 'bg-white/[0.08] border-white/[0.16]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                    telemetryConsent === 'accepted' ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+
           {isDesktopApp && onOpenUpdateCentre && (
             <div className="flex items-center justify-between gap-4 border-t border-white/[0.1] pt-4">
               <div>

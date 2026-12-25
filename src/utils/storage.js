@@ -16,6 +16,9 @@ const LAST_URL_KEY = 'focustube_last_url_v1';
 const QUEUE_KEY = 'focustube_queue_v2';
 const SESSION_KEY = 'focustube_session_v2';
 const PLAYBACK_STATE_KEY = 'focustube_playback_state_v3';
+const DESKTOP_TELEMETRY_KEY = 'focustube_desktop_telemetry_v1';
+const XP_OUTBOX_KEY = 'focustube_xp_outbox_v1';
+const BAG_KEY = 'focustube_bag_v1';
 
 export const DEFAULT_INACTIVITY_MS = 45 * 60 * 1000;
 
@@ -397,6 +400,142 @@ export function saveSessionState(session) {
           : null,
       })
     );
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+
+function generateLocalUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/**
+ * Loads persistent desktop installation ID & telemetry privacy choice (Desktop only).
+ */
+export function loadDesktopTelemetryState() {
+  try {
+    const raw = window.localStorage.getItem(DESKTOP_TELEMETRY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && UUID_REGEX.test(parsed.installId || '')) {
+        const consent = ['pending', 'accepted', 'declined'].includes(parsed.consentStatus)
+          ? parsed.consentStatus
+          : 'pending';
+        return {
+          installId: parsed.installId,
+          consentStatus: consent,
+          updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
+        };
+      }
+    }
+  } catch {
+    // Fall through to fresh state
+  }
+
+  const initial = {
+    installId: generateLocalUuid(),
+    consentStatus: 'pending',
+    updatedAt: null,
+  };
+  saveDesktopTelemetryState(initial);
+  return initial;
+}
+
+export function saveDesktopTelemetryState(nextState) {
+  try {
+    if (!nextState || !UUID_REGEX.test(nextState.installId || '')) return;
+    window.localStorage.setItem(DESKTOP_TELEMETRY_KEY, JSON.stringify(nextState));
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+/**
+ * Offline-safe XP chunk outbox: stores pending idempotent watch chunks locally
+ * until acknowledged by Supabase, preventing duplicate XP across retries/reconnects.
+ */
+export function loadXpOutbox() {
+  try {
+    const raw = window.localStorage.getItem(XP_OUTBOX_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item) =>
+          item &&
+          typeof item.idempotencyKey === 'string' &&
+          item.idempotencyKey.length >= 8 &&
+          typeof item.eligibleSeconds === 'number' &&
+          item.eligibleSeconds > 0
+      )
+      .slice(0, 100);
+  } catch {
+    return [];
+  }
+}
+
+export function saveXpOutbox(items) {
+  try {
+    if (!Array.isArray(items) || items.length === 0) {
+      window.localStorage.removeItem(XP_OUTBOX_KEY);
+      return;
+    }
+    window.localStorage.setItem(XP_OUTBOX_KEY, JSON.stringify(items.slice(0, 100)));
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+/**
+ * Local-only Saved Videos ("Bag") storage.
+ * STRICT PRIVACY: Never uploaded to Supabase or synchronized across devices.
+ * Strictly separate from Next Play Queue (`focustube_queue_v2`).
+ */
+export function loadBagVideos() {
+  try {
+    const raw = window.localStorage.getItem(BAG_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    const seen = new Set();
+    const cleaned = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const vid = typeof item.videoId === 'string' ? item.videoId.trim() : '';
+      if (!YOUTUBE_VIDEO_ID_REGEX.test(vid) || seen.has(vid)) continue;
+      seen.add(vid);
+      cleaned.push({
+        videoId: vid,
+        canonicalUrl: buildYouTubeWatchUrl(vid),
+        title: typeof item.title === 'string' ? item.title.trim().slice(0, 180) : '',
+        thumbnailUrl: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+        savedAt: typeof item.savedAt === 'number' ? item.savedAt : Date.now(),
+      });
+    }
+    return cleaned;
+  } catch {
+    return [];
+  }
+}
+
+export function saveBagVideos(items) {
+  try {
+    const safe = Array.isArray(items)
+      ? items.filter((item) => item && YOUTUBE_VIDEO_ID_REGEX.test(item.videoId))
+      : [];
+    window.localStorage.setItem(BAG_KEY, JSON.stringify(safe));
   } catch {
     // Ignore storage errors gracefully
   }
