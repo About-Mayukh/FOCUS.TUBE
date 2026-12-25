@@ -24,6 +24,47 @@
   }
 }
 
+/* Local-only Liquid Glass Theme Presets (stored exclusively in device localStorage) */
+html[data-theme="obsidian"],
+html[data-theme="obsidian"] body {
+  background-color: #030305;
+}
+
+html[data-theme="obsidian"] .liquid-glass-nav,
+html[data-theme="obsidian"] .liquid-glass-hero,
+html[data-theme="obsidian"] .liquid-glass-slim,
+html[data-theme="obsidian"] .liquid-glass-panel {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 14px 42px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html[data-theme="obsidian"] .liquid-glass-blue {
+  border-color: rgba(212, 212, 216, 0.45);
+}
+
+html[data-theme="aurora"],
+html[data-theme="aurora"] body {
+  background-color: #040916;
+}
+
+html[data-theme="aurora"] .liquid-glass-nav,
+html[data-theme="aurora"] .liquid-glass-hero,
+html[data-theme="aurora"] .liquid-glass-slim,
+html[data-theme="aurora"] .liquid-glass-panel {
+  border-color: rgba(125, 211, 252, 0.24);
+  box-shadow:
+    0 16px 48px rgba(4, 16, 40, 0.34),
+    inset 0 1px 0 rgba(186, 230, 253, 0.32),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.12);
+}
+
+html[data-theme="aurora"] .liquid-glass-blue {
+  border-color: rgba(125, 211, 252, 0.6);
+}
+
 /* ==========================================================================
    FocusTube — Apple iOS Liquid Glass Design System
    True optical translucent glass with curved specular rims, inner refraction,

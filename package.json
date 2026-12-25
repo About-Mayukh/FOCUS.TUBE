@@ -4,6 +4,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "FOCUS.TUBE — Distraction-free YouTube cinema player",
+  "author": "Mayukh Dey",
   "license": "MIT",
   "homepage": "https://about-mayukh.github.io/ABOUT-ME/",
   "repository": {
@@ -11,14 +12,82 @@
     "url": "git+https://github.com/About-Mayukh/FOCUS.TUBE.git"
   },
   "type": "module",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "electron:dev": "node scripts/electron-dev.mjs",
+    "electron:build:dir": "npm run build && electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never"
+  },
+  "build": {
+    "appId": "com.focustube.desktop",
+    "productName": "FOCUS.TUBE",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "About-Mayukh",
+        "repo": "FOCUS.TUBE",
+        "releaseType": "draft"
+      }
+    ],
+    "win": {
+      "icon": "build/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "FOCUS.TUBE Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "icon": "build/icons/icon.icns",
+      "category": "public.app-category.entertainment",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "FOCUS.TUBE-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "artifactName": "FOCUS.TUBE.${ext}"
+    }
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -30,6 +99,8 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
     "@vitejs/plugin-react": "^4.5.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.7",
     "vite": "^6.3.5",

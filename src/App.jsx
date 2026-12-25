@@ -8,6 +8,8 @@ import { SessionRecoveryModal } from './components/SessionRecoveryModal';
 import { OfflineScreen } from './components/OfflineScreen';
 import { CosmicBackground } from './components/CosmicBackground';
 import { DeveloperDetails } from './components/DeveloperDetails';
+import { UpdateCentreModal } from './components/UpdateCentreModal';
+import { isElectron } from './utils/platform';
 import { useAuthorizedPlayback } from './hooks/useAuthorizedPlayback';
 import { createAuthorizedAdProvider } from './utils/authorizedAdProvider';
 import { MAX_QUEUE_SIZE, parseYouTubeUrl } from './utils/youtube';
@@ -64,6 +66,8 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
   const [pendingPlaylist, setPendingPlaylist] = useState(null);
   const [isListenerMode, setIsListenerMode] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isUpdateCentreOpen, setIsUpdateCentreOpen] = useState(false);
+  const [hasPendingUpdate, setHasPendingUpdate] = useState(false);
 
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -79,6 +83,13 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
   useEffect(() => {
     saveQueue(queue);
   }, [queue]);
+
+  // Apply local-only theme preference on startup and whenever changed
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = settings.theme || 'midnight';
+    }
+  }, [settings.theme]);
 
   // Monitor browser online / offline events without deleting saved playback state
   useEffect(() => {
@@ -472,7 +483,11 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
         >
           <CosmicBackground />
           <div className="relative z-10 min-h-screen flex flex-col">
-            <Navbar onOpenSettings={() => setIsSettingsOpen(true)} />
+            <Navbar
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenUpdateCentre={isElectron() ? () => setIsUpdateCentreOpen(true) : undefined}
+              hasPendingUpdate={hasPendingUpdate}
+            />
             <VideoInput
               urlInput={urlInput}
               onUrlChange={handleUrlChange}
@@ -543,7 +558,18 @@ export function App({ inactivityTimeoutMs = DEFAULT_INACTIVITY_MS }) {
         onClearSavedVideo={handleClearSavedVideo}
         onClearQueue={handleClearQueue}
         onPreviewAuthorizedAd={handlePreviewAuthorizedAd}
+        onOpenUpdateCentre={isElectron() ? () => setIsUpdateCentreOpen(true) : undefined}
       />
+
+      {isElectron() && (
+        <UpdateCentreModal
+          isOpen={isUpdateCentreOpen}
+          onClose={() => setIsUpdateCentreOpen(false)}
+          onStatusChange={(next) =>
+            setHasPendingUpdate(next?.status === 'available' || next?.status === 'downloaded')
+          }
+        />
+      )}
     </div>
   );
 }
